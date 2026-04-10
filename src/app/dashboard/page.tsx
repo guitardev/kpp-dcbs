@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Booking, Profile } from '@/types';
 import { useRouter } from 'next/navigation';
-import { LayoutDashboard, Clock, CheckCircle, XCircle, Settings, LogOut, Car } from 'lucide-react';
+import { LayoutDashboard, LogOut, Car, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { useLanguage } from '@/lib/language-context';
 
 export default function DashboardPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -22,21 +24,30 @@ export default function DashboardPage() {
       }
 
       // Fetch Profile
-      const { data: profileData } = await supabase
+      const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', user.id)
         .single();
-      setProfile(profileData);
+      
+      if (profileError) {
+        console.error('Error fetching profile:', profileError.message);
+      } else {
+        setProfile(profileData);
+      }
 
       // Fetch Bookings
-      const { data: bookingsData } = await supabase
+      const { data: bookingsData, error: bookingsError } = await supabase
         .from('bookings')
         .select('*, cars (*)')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
-      setBookings(bookingsData || []);
+      if (bookingsError) {
+        console.error('Error fetching bookings:', bookingsError.message);
+      } else {
+        setBookings(bookingsData || []);
+      }
       setLoading(false);
     }
 
@@ -58,65 +69,68 @@ export default function DashboardPage() {
     }
   };
 
-  if (loading) return <div style={{ padding: '4rem', textAlign: 'center' }}>Loading dashboard...</div>;
+  if (loading) return (
+    <div className="flex justify-center items-center py-20 text-secondary font-medium">
+      <Loader2 className="animate-spin mr-2" />
+      <p>{t.cars.loading}</p>
+    </div>
+  );
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <LayoutDashboard color="var(--primary)" />
-          Dashboard
+    <div className="space-y-8 py-4">
+      <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+        <h1 className="text-4xl font-bold tracking-tight flex items-center gap-3">
+          <LayoutDashboard className="text-primary" size={36} />
+          {t.nav.dashboard}
         </h1>
-        <div style={{ display: 'flex', gap: '1rem' }}>
+        <div className="flex items-center gap-3">
           {profile?.role === 'Admin' && (
-            <Link href="/admin" className="btn btn-outline" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-              <Settings size={18} /> Admin Panel
+            <Link href="/admin" className="btn btn-outline border-primary/20 text-primary hover:bg-primary/5">
+              {t.nav.admin} Panel
             </Link>
           )}
-          <button onClick={handleLogout} className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'var(--danger)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-            <LogOut size={18} /> Logout
+          <button onClick={handleLogout} className="btn btn-outline text-danger border-danger/20 hover:bg-red-50">
+            <LogOut size={18} /> {t.nav.logout}
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1" style={{ gap: '2rem' }}>
-        <div className="card">
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1.5rem' }}>My Bookings</h2>
-          {bookings.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {bookings.map((booking) => (
-                <div key={booking.id} style={{ borderBottom: '1px solid var(--border)', paddingBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                    <div style={{ padding: '0.5rem', backgroundColor: '#f1f5f9', borderRadius: 'var(--radius)' }}>
-                      <Car size={32} color="var(--primary)" />
-                    </div>
-                    <div>
-                      <h4 style={{ fontWeight: 'bold' }}>{booking.cars?.model}</h4>
-                      <p style={{ fontSize: '0.875rem', color: 'var(--secondary)' }}>
-                        {new Date(booking.start_time).toLocaleString()} - {new Date(booking.end_time).toLocaleString()}
-                      </p>
-                      <p style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>Purpose: {booking.purpose}</p>
-                    </div>
+      <div className="card shadow-md">
+        <h2 className="text-2xl font-bold mb-8 border-b border-border pb-4">My Bookings</h2>
+        {bookings.length > 0 ? (
+          <div className="divide-y divide-border">
+            {bookings.map((booking) => (
+              <div key={booking.id} className="py-6 first:pt-0 last:pb-0 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="flex gap-4 items-center">
+                  <div className="p-3 bg-slate-100 rounded-xl text-primary">
+                    <Car size={32} />
                   </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span className={`status-badge ${getStatusClass(booking.status)}`}>
-                      {booking.status}
-                    </span>
-                    {booking.status === 'Approved' && (
-                      <Link href={`/bookings/inspection?id=${booking.id}`} className="btn btn-primary" style={{ display: 'block', marginTop: '0.5rem', fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}>
-                        Start Pickup AI Inspection
-                      </Link>
-                    )}
+                  <div>
+                    <h4 className="text-lg font-bold">{booking.cars?.model}</h4>
+                    <p className="text-sm text-secondary font-medium">
+                      {new Date(booking.start_time).toLocaleString()} - {new Date(booking.end_time).toLocaleString()}
+                    </p>
+                    <p className="text-sm mt-1 text-slate-600 bg-slate-50 px-2 py-0.5 rounded w-fit">{booking.purpose}</p>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--secondary)' }}>
-              No bookings found. <Link href="/cars" style={{ color: 'var(--primary)', fontWeight: 'bold' }}>Go book one!</Link>
-            </div>
-          )}
-        </div>
+                <div className="flex flex-col items-end gap-3 w-full md:w-auto">
+                  <span className={`status-badge px-3 py-1 text-[11px] ${getStatusClass(booking.status)}`}>
+                    {(t.status as any)[booking.status]}
+                  </span>
+                  {booking.status === 'Approved' && (
+                    <Link href={`/bookings/inspection?id=${booking.id}`} className="btn btn-primary py-1.5 px-4 text-xs">
+                      Start AI Inspection
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="py-12 text-center text-secondary font-medium">
+            No bookings found. <Link href="/cars" className="text-primary hover:underline ml-1">Go book one!</Link>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,9 +4,11 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Car } from '@/types';
-import { Calendar, Clock, MapPin, Send } from 'lucide-react';
+import { Calendar, Clock, MapPin, Send, Loader2 } from 'lucide-react';
+import { useLanguage } from '@/lib/language-context';
 
 function BookingForm() {
+  const { t } = useLanguage();
   const searchParams = useSearchParams();
   const router = useRouter();
   const carId = searchParams.get('carId');
@@ -70,65 +72,91 @@ function BookingForm() {
     if (error) {
       alert('Error creating booking: ' + error.message);
     } else {
-      alert('Booking request submitted successfully!');
+      alert(t.booking.success);
       router.push('/dashboard');
     }
     setSubmitting(false);
   };
 
-  if (loading) return <p>Loading car details...</p>;
+  if (loading) return (
+    <div className="flex justify-center items-center py-20 text-secondary font-medium">
+      <p>{t.cars.loading}</p>
+    </div>
+  );
+  
   if (!car) return <p>Car not found.</p>;
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-      <h1 style={{ fontSize: '2rem', fontWeight: 'bold', marginBottom: '2rem' }}>Request Booking</h1>
+    <div className="max-w-xl mx-auto py-8">
+      <h1 className="text-4xl font-bold tracking-tight mb-8">{t.booking.title}</h1>
       
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-          <div style={{ width: '100px', height: '100px', backgroundColor: '#f1f5f9', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', justifyItems: 'center' }}>
-            {car.image_url ? <img src={car.image_url} alt={car.model} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <Clock size={48} color="#94a3b8" />}
+      <div className="card mb-8">
+        <div className="flex gap-4 items-center">
+          <div className="w-20 h-20 bg-slate-100 rounded flex items-center justify-center overflow-hidden shrink-0">
+            {car.image_url ? (
+              <img src={car.image_url} alt={car.model} className="w-full h-full object-cover" />
+            ) : (
+              <Clock size={48} className="text-slate-300" />
+            )}
           </div>
           <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{car.model}</h3>
-            <p style={{ color: 'var(--secondary)' }}>{car.plate_number}</p>
+            <h3 className="text-xl font-bold">{car.model}</h3>
+            <p className="text-secondary font-medium">{car.plate_number}</p>
           </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="card">
-        <div className="input-group">
-          <label htmlFor="startTime">Start Date & Time</label>
+      <form onSubmit={handleSubmit} className="card space-y-6">
+        <div className="space-y-2">
+          <label htmlFor="startTime" className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Calendar size={16} className="text-primary" /> {t.booking.startDate}
+          </label>
           <input 
             type="datetime-local" 
             id="startTime" 
             required 
+            className="input-field"
             value={formData.startTime}
             onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
           />
         </div>
-        <div className="input-group">
-          <label htmlFor="endTime">End Date & Time</label>
+        <div className="space-y-2">
+          <label htmlFor="endTime" className="text-sm font-semibold text-foreground flex items-center gap-2">
+             <Calendar size={16} className="text-primary" /> {t.booking.endDate}
+          </label>
           <input 
             type="datetime-local" 
             id="endTime" 
             required 
+            className="input-field"
             value={formData.endTime}
             onChange={(e) => setFormData({ ...formData, endTime: e.target.value })}
           />
         </div>
-        <div className="input-group">
-          <label htmlFor="purpose">Purpose of Use</label>
+        <div className="space-y-2">
+          <label htmlFor="purpose" className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <MapPin size={16} className="text-primary" /> {t.booking.purpose}
+          </label>
           <textarea 
             id="purpose" 
             rows={4} 
             required 
-            placeholder="e.g. Client meeting in Bangkok"
+            placeholder={t.booking.purposePlaceholder}
+            className="input-field min-h-[120px]"
             value={formData.purpose}
             onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
           />
         </div>
-        <button type="submit" className="btn btn-primary" style={{ width: '100%', padding: '0.75rem' }} disabled={submitting}>
-          {submitting ? 'Submitting...' : 'Submit Request'}
+        <button 
+          type="submit" 
+          className="btn btn-primary w-full py-3.5 shadow-md shadow-primary/20" 
+          disabled={submitting}
+        >
+          {submitting ? (
+            <><Loader2 className="animate-spin" /> {t.booking.submitting}</>
+          ) : (
+            <><Send size={18} /> {t.booking.submit}</>
+          )}
         </button>
       </form>
     </div>
@@ -137,7 +165,7 @@ function BookingForm() {
 
 export default function NewBookingPage() {
   return (
-    <Suspense fallback={<p>Loading booking form...</p>}>
+    <Suspense fallback={<div className="flex justify-center items-center py-20 text-secondary font-medium"><p>Loading booking form...</p></div>}>
       <BookingForm />
     </Suspense>
   );

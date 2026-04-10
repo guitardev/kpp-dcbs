@@ -50,7 +50,7 @@ CREATE POLICY "Admins can view all profiles" ON profiles FOR SELECT USING (EXIST
 
 -- Cars: Everyone can read, only Admins can modify
 CREATE POLICY "Anyone can view cars" ON cars FOR SELECT USING (true);
-CREATE POLICY "Admins can manage cars" ON cars ALL USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'Admin'));
+CREATE POLICY "Admins can manage cars" ON cars FOR ALL USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'Admin'));
 
 -- Bookings: Users can see their own bookings, Admins see all
 CREATE POLICY "Users can view their own bookings" ON bookings FOR SELECT USING (auth.uid() = user_id);

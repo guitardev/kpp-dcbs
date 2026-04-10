@@ -5,8 +5,10 @@ import { supabase } from '@/lib/supabase';
 import { Car as CarType } from '@/types';
 import { Car, Info, CheckCircle2, AlertTriangle, Hammer } from 'lucide-react';
 import Link from 'next/link';
+import { useLanguage } from '@/lib/language-context';
 
 export default function CarsPage() {
+  const { t } = useLanguage();
   const [cars, setCars] = useState<CarType[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -18,7 +20,8 @@ export default function CarsPage() {
         .order('model', { ascending: true });
 
       if (error) {
-        console.error('Error fetching cars:', error);
+        console.error('Error fetching cars:', error.message, error.details);
+        alert('Database Error (Cars): ' + error.message);
       } else {
         setCars(data || []);
       }
@@ -48,59 +51,58 @@ export default function CarsPage() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
-        <p>Loading cars...</p>
+      <div className="flex justify-center items-center py-20 text-secondary font-medium">
+        <p>{t.cars.loading}</p>
       </div>
     );
   }
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 'bold' }}>Our Fleet</h1>
-        <p style={{ color: 'var(--secondary)' }}>{cars.length} cars available for booking</p>
+    <div className="space-y-8 py-4">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+        <div>
+          <h1 className="text-4xl font-bold tracking-tight mb-2">{t.cars.title}</h1>
+          <p className="text-secondary font-medium">{cars.length} {t.cars.availableCount}</p>
+        </div>
       </div>
 
-      <div className="grid grid-cols-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {cars.length > 0 ? (
           cars.map((car) => (
-            <div key={car.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ 
-                height: '200px', 
-                backgroundColor: '#f1f5f9', 
-                borderRadius: 'var(--radius)', 
-                display: 'flex', 
-                alignItems: 'center', 
-                justifyContent: 'center',
-                overflow: 'hidden'
-              }}>
+            <div key={car.id} className="card group hover:border-primary/30 transition-all flex flex-col gap-4">
+              <div className="aspect-video bg-slate-100 rounded overflow-hidden relative flex items-center justify-center">
                 {car.image_url ? (
-                  <img src={car.image_url} alt={car.model} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                  <img src={car.image_url} alt={car.model} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
-                  <Car size={64} style={{ color: '#94a3b8' }} />
+                  <Car size={64} className="text-slate-300" />
                 )}
               </div>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
-                  <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{car.model}</h3>
-                  <span className={`status-badge ${getStatusClass(car.status)}`} style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                    {getStatusIcon(car.status)} {car.status}
+              
+              <div className="space-y-3">
+                <div className="flex justify-between items-start gap-4">
+                  <h3 className="text-xl font-bold tracking-tight">{car.model}</h3>
+                  <span className={`status-badge shrink-0 ${getStatusClass(car.status)} flex items-center gap-1.5 px-2.5 py-1`}>
+                    {getStatusIcon(car.status)}
+                    <span>{(t.status as any)[car.status]}</span>
                   </span>
                 </div>
-                <p style={{ color: 'var(--secondary)', fontSize: '0.875rem' }}>License Plate: {car.plate_number}</p>
+                <p className="text-secondary text-sm font-medium">
+                  {t.cars.plateNumber}: <span className="text-foreground">{car.plate_number}</span>
+                </p>
               </div>
+
               <Link 
                 href={car.status === 'Available' ? `/bookings/new?carId=${car.id}` : '#'} 
-                className={`btn ${car.status === 'Available' ? 'btn-primary' : 'btn-outline'}`}
-                style={{ width: '100%', opacity: car.status === 'Available' ? 1 : 0.6, cursor: car.status === 'Available' ? 'pointer' : 'not-allowed' }}
+                className={`btn mt-auto w-full py-2.5 ${car.status === 'Available' ? 'btn-primary shadow-md shadow-primary/20' : 'bg-slate-100 text-slate-400 cursor-not-allowed border-none shadow-none'}`}
               >
-                {car.status === 'Available' ? 'Book Now' : 'Not Available'}
+                {car.status === 'Available' ? t.cars.bookNow : t.cars.notAvailable}
               </Link>
             </div>
           ))
         ) : (
-          <div className="card" style={{ gridColumn: 'span 3', textAlign: 'center', padding: '4rem' }}>
-            <p style={{ color: 'var(--secondary)' }}>No cars found in the database. Please contact an administrator.</p>
+          <div className="card col-span-full py-20 text-center flex flex-col items-center gap-4 border-dashed">
+            <Car size={48} className="text-slate-200" />
+            <p className="text-secondary font-medium max-w-xs">{t.cars.noCars}</p>
           </div>
         )}
       </div>

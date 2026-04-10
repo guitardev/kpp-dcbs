@@ -16,7 +16,7 @@ export default function LoginPage() {
   const handleLineLogin = async () => {
     setLoading(true);
     const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'line',
+      provider: 'keycloak',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
       },
